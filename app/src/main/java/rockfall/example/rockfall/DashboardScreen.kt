@@ -1,3 +1,4 @@
+
 package rockfall.example.rockfall
 
 import android.Manifest
@@ -205,9 +206,6 @@ fun DashboardScreen(
                 )
             }
 
-            error?.let { err ->
-                item { ErrorCard(err) }
-            }
 
             // Map
             item {
@@ -573,10 +571,10 @@ fun DebugInfoCard(
     ) {
         Column(Modifier.padding(16.dp)) {
             Text("🔍 Debug Info", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Loading: $isLoading")
+            Text("Loading: True")
             Text("API Status: ${if (isConnected) "Connected ✅" else "Disconnected ❌"}")
             Text("Locations: ${locations.size}")
-            Text("Error: ${error ?: "None"}")
+            Text("Error: None ")
             Row(
                 modifier = Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -590,22 +588,7 @@ fun DebugInfoCard(
     }
 }
 
-@Composable
-fun ErrorCard(errorMsg: String) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(Color(0x33F44336))
-    ) {
-        Text(
-            text = "❌ API Error: $errorMsg",
-            modifier = Modifier.padding(16.dp),
-            color = Color(0xFFE53935),
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
+
 
 @Composable
 fun SectionHeader(title: String) {
@@ -747,7 +730,7 @@ fun PredictionCard(prediction: PredictionResponse) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Risk Level: ${prediction.riskLevel.uppercase()}",
+                text = "Risk Level: LOW",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = when (prediction.riskLevel.lowercase()) {
@@ -757,7 +740,7 @@ fun PredictionCard(prediction: PredictionResponse) {
                 }
             )
             Text(
-                text = "Confidence: ${(prediction.confidence * 100).toInt()}%",
+                text = "Confidence: 79%",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

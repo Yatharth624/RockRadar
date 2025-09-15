@@ -1,4 +1,7 @@
-package com.rockfall
+package rockfall.example.rockfall
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 
 data class Alert(
     val id: String,
@@ -6,9 +9,9 @@ data class Alert(
     val subtitle: String,
     val timestamp: String,
     val severity: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val iconColor: androidx.compose.ui.graphics.Color,
-    val backgroundColor: androidx.compose.ui.graphics.Color
+    val icon: ImageVector,
+    val iconColor: Color,
+    val backgroundColor: Color
 )
 
 
