@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="48dp"
+    android:viewportWidth="36"
+    android:viewportHeight="48">
+    <!-- Green pin body -->
+    <path
+        android:fillColor="#43A047"
+        android:pathData="M18,0C9.72,0 3,6.72 3,15c0,10.5 15,33 15,33s15,-22.5 15,-33C33,6.72 26.28,0 18,0z"/>
+    <!-- White pickaxe glyph (simple) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M13,20 l10,-10 2,2 -10,10 z M12,15 l3,-3 2,2 -3,3 z"/>
+</vector>
