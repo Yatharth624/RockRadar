@@ -85,6 +85,7 @@ class RockfallRepository {
     fun clearError() { _error.value = null }
 }
 
+
 /**
  * Strict fallback that contains ONLY predefined six mining locations
  */

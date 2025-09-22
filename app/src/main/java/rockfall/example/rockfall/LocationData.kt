@@ -1,5 +1,6 @@
 package rockfall.example.rockfall
 
+
 data class LocationData(
     val id: String,
     val name: String,
@@ -12,6 +13,6 @@ data class LocationData(
     val rockSize: Double,
     val soilMoisture: Double,
     val temperature: Double,
-    val riskLevel: String = "",
-    val confidenceLevel: String = ""
+    val riskLevel: String,
+    val confidenceLevel: String
 )

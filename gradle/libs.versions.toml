@@ -19,6 +19,8 @@ material3 = "1.1.2"
 compose = "1.5.4"
 pullRefresh = "1.0.0"
 lifecycle-viewmodel = "2.7.0"
+material = "1.12.0"
+
 
 
 [libraries]
@@ -50,6 +52,7 @@ androidx-compose-foundation = { group = "androidx.compose.foundation", name = "f
 material3-pullrefresh = { group = "eu.bambooapps", name = "compose-material3-pullrefresh", version.ref = "pullRefresh" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 
 [bundles]
 retrofit = ["retrofit", "retrofit-converter-gson", "okhttp-logging-interceptor"]

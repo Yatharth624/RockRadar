@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.rockfall"
+    namespace = "rockfall.example.rockfall"
     compileSdk = 36
 
     defaultConfig {
@@ -88,4 +88,6 @@ dependencies {
     implementation(libs.material3.pullrefresh)
     implementation(libs.gson)
     implementation(libs.bundles.networking)
+    implementation (libs.material)
+
 }

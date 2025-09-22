@@ -1,26 +1,19 @@
-
 package rockfall.example.rockfall
 
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.util.Log
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -29,43 +22,29 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Landscape
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.NotificationImportant
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,21 +59,15 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
-import androidx.annotation.DrawableRes
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-
 fun DashboardScreen(
     navController: NavHostController,
     viewModel: RockfallViewModel = viewModel()
@@ -112,7 +85,6 @@ fun DashboardScreen(
 
     val coroutineScope = rememberCoroutineScope()
 
-    // Location permission (fine) for future: "my location" or geolocation overlays if needed
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -127,7 +99,6 @@ fun DashboardScreen(
         }
     }
 
-    // First load from API
     LaunchedEffect(Unit) { viewModel.fetchLocations() }
 
     if (isFullScreen) {
@@ -147,7 +118,7 @@ fun DashboardScreen(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Rockfall Detection",
+                            text = "RockRadar",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -195,6 +166,7 @@ fun DashboardScreen(
                 .padding(innerPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Debug/Connectivity
             item {
                 DebugInfoCard(
                     locations = locations,
@@ -205,7 +177,6 @@ fun DashboardScreen(
                     onClearError = { viewModel.clearError() }
                 )
             }
-
 
             // Map
             item {
@@ -223,7 +194,7 @@ fun DashboardScreen(
                 )
             }
 
-            // Selector chips
+            // Location selector
             item {
                 LocationSelectorChips(
                     locations = locations,
@@ -239,33 +210,301 @@ fun DashboardScreen(
                 )
             }
 
-            // Live Data header
+            // Live data header + cards
             item {
                 SectionHeader(
                     title = selectedLocation?.let { "Live Data - ${it.name}" }
                         ?: "Live Data - All Locations"
                 )
             }
-
-            // Live Data cards (reads from API via selectedLocation)
             item {
                 LiveDataSection(selectedLocation = selectedLocation)
             }
 
-            // Alerts
+            // Risk Status Card
+            item {
+                RiskStatusCard(selectedLocation = selectedLocation)
+            }
+
+            // Alert system status
+            item {
+                AlertStatusIndicator(isConnected = isConnected, selectedLocation = selectedLocation)
+            }
+
+            // Sensor threshold status
+            item {
+                SensorThresholdStatus(selectedLocation = selectedLocation)
+            }
+
+            // Alerts list
             item { SectionHeader(title = "Active Alerts") }
             item { ActiveAlertsSection() }
 
-            // Prediction (if you've called predict)
-            prediction?.let { pred ->
-                item { PredictionCard(prediction = pred) }
-            }
+            // Alert testing panel
+            item { AlertTestingPanel(viewModel = viewModel, selectedLocation = selectedLocation) }
 
             // Last updated
             item {
                 LastUpdateInfo(viewModel = viewModel) {
                     coroutineScope.launch { viewModel.forceRefresh() }
                 }
+            }
+        }
+    }
+}
+
+/* -------------------- Risk Status Card Component -------------------- */
+
+@Composable
+fun RiskStatusCard(selectedLocation: LocationData?) {
+    if (selectedLocation == null) return
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 12.dp)
+            ) {
+                Icon(
+                    Icons.Default.Assessment,
+                    contentDescription = "Risk Assessment",
+                    tint = getRiskColor(selectedLocation.riskLevel),
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "🤖 AI Risk Assessment",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Risk Level",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = selectedLocation.riskLevel.uppercase(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = getRiskColor(selectedLocation.riskLevel)
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Confidence",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = selectedLocation.confidenceLevel,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Risk level indicator bar
+            LinearProgressIndicator(
+                progress = getRiskProgress(selectedLocation.riskLevel),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = getRiskColor(selectedLocation.riskLevel),
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = getRiskDescription(selectedLocation.riskLevel),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+/* -------------------- Alert Testing Panel -------------------- */
+
+@Composable
+fun AlertTestingPanel(
+    viewModel: RockfallViewModel,
+    selectedLocation: LocationData?
+) {
+    var isMonitoring by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 12.dp)
+            ) {
+                Icon(
+                    Icons.Default.BugReport,
+                    contentDescription = "Alert Testing",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Alert System Testing",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (selectedLocation != null) {
+                Text(
+                    text = "Testing alerts for: ${selectedLocation.name}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                // Alert testing buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { viewModel.testCriticalAlert() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Warning,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = Color.White
+                            )
+                            Text(
+                                "Critical",
+                                fontSize = 11.sp,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = { viewModel.testHighAlert() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA580C)),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                Icons.Default.NotificationImportant,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = Color.White
+                            )
+                            Text(
+                                "High",
+                                fontSize = 11.sp,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = { viewModel.testPredictionAlert() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            "AI Alert",
+                            fontSize = 11.sp,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Monitoring control
+                Button(
+                    onClick = {
+                        if (isMonitoring) {
+                            viewModel.stopContinuousMonitoring()
+                            isMonitoring = false
+                        } else {
+                            viewModel.startContinuousMonitoring()
+                            isMonitoring = true
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isMonitoring) Color(0xFFDC2626) else Color(0xFF059669)
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            if (isMonitoring) Icons.Default.Stop else Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (isMonitoring) "Stop Monitoring" else "Start Monitoring",
+                            fontSize = 14.sp,
+                            color = Color.White,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = "Select a location to test alerts",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }
@@ -282,7 +521,6 @@ fun OpenStreetMapCard(
     onMapViewCreated: (MapView) -> Unit
 ) {
     val context = LocalContext.current
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -309,9 +547,10 @@ fun OpenStreetMapCard(
                                 position = GeoPoint(location.lat, location.lng)
                                 title = location.name
                                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                icon = ContextCompat.getDrawable(ctx, android.R.drawable.ic_menu_mylocation)
 
-                                // IMPORTANT: osmdroid listener expects (marker, mapView) -> Boolean
+                                // Create custom marker based on risk level
+                                icon = createCustomMarker(ctx, location.riskLevel, selectedLocation?.id == location.id)
+
                                 setOnMarkerClickListener { clickedMarker, mapView ->
                                     onMarkerClick(location)
                                     mapView.controller.animateTo(clickedMarker.position, 12.0, 1200L)
@@ -325,7 +564,6 @@ fun OpenStreetMapCard(
                 },
                 modifier = Modifier.fillMaxSize()
             )
-
             IconButton(
                 onClick = onFullScreen,
                 modifier = Modifier
@@ -336,7 +574,6 @@ fun OpenStreetMapCard(
             ) {
                 Icon(Icons.Default.Fullscreen, contentDescription = "Full Screen")
             }
-
             selectedLocation?.let {
                 Card(
                     modifier = Modifier
@@ -365,7 +602,6 @@ fun FullScreenMapView(
     onMapViewCreated: (MapView) -> Unit
 ) {
     val context = LocalContext.current
-
     Box(Modifier.fillMaxSize()) {
         AndroidView(
             factory = { ctx ->
@@ -385,7 +621,10 @@ fun FullScreenMapView(
                             position = GeoPoint(location.lat, location.lng)
                             title = location.name
                             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                            icon = ContextCompat.getDrawable(ctx, android.R.drawable.ic_menu_mylocation)
+
+                            // Use the same custom marker function
+                            icon = createCustomMarker(ctx, location.riskLevel, selectedLocation?.id == location.id)
+
                             setOnMarkerClickListener { clickedMarker, mapView ->
                                 onMarkerClick(location)
                                 mapView.controller.animateTo(clickedMarker.position, 15.0, 1500L)
@@ -408,9 +647,7 @@ fun FullScreenMapView(
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
                 .size(44.dp)
-        ) {
-            Icon(Icons.Default.Close, contentDescription = "Close")
-        }
+        ) { Icon(Icons.Default.Close, contentDescription = "Close") }
 
         selectedLocation?.let { loc ->
             Card(
@@ -441,7 +678,7 @@ fun FullScreenMapView(
     }
 }
 
-/* -------------------- Live Data and UI -------------------- */
+/* -------------------- Selector & Live Data -------------------- */
 
 @Composable
 fun LocationSelectorChips(
@@ -477,9 +714,7 @@ fun LocationSelectorChips(
                     ),
                     modifier = Modifier.height(42.dp),
                     shape = RoundedCornerShape(24.dp)
-                ) {
-                    Text(location.name.split(" ").first(), fontSize = 12.sp)
-                }
+                ) { Text(location.name.split(" ").first(), fontSize = 12.sp) }
             }
         }
     }
@@ -497,7 +732,6 @@ fun LiveDataSection(selectedLocation: LocationData?) {
             DataItem(Icons.Default.Thermostat, Color(0xFFF44336), "Temperature", "${selectedLocation.temperature.toInt()}°C")
         )
     } else {
-        // Placeholder when none selected
         listOf(
             DataItem(Icons.Default.Landscape, MaterialTheme.colorScheme.primary, "Slope Angle", "--"),
             DataItem(Icons.Default.WaterDrop, Color(0xFF00BCD4), "Rainfall", "--"),
@@ -515,21 +749,125 @@ fun LiveDataSection(selectedLocation: LocationData?) {
             .height(220.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) { items(cards) { DataCard(it) } }
+}
+
+/* -------------------- Status, Thresholds -------------------- */
+
+@Composable
+fun AlertStatusIndicator(
+    isConnected: Boolean,
+    selectedLocation: LocationData?
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isConnected) Color(0xFF065F46) else Color(0xFF991B1B)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        items(cards) { DataCard(it) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Default.MonitorHeart,
+                    contentDescription = "System Status",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = if (isConnected) "Alert System Active" else "System Offline",
+                        color = Color.White,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp
+                    )
+                    selectedLocation?.let {
+                        Text(
+                            text = "Monitoring: ${it.name}",
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(if (isConnected) Color(0xFF10B981) else Color(0xFFEF4444))
+            )
+        }
     }
 }
+
 @Composable
-fun markerBitmap(@DrawableRes drawableId: Int): Bitmap? {
-    val ctx = LocalContext.current
-    val d: Drawable = ContextCompat.getDrawable(ctx, drawableId) ?: return null
-    if (d is BitmapDrawable) return d.bitmap
-    val bmp = Bitmap.createBitmap(d.intrinsicWidth.coerceAtLeast(1), d.intrinsicHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    d.setBounds(0, 0, canvas.width, canvas.height)
-    d.draw(canvas)
-    return bmp
+fun SensorThresholdStatus(selectedLocation: LocationData?) {
+    if (selectedLocation == null) return
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = "⚠️ Sensor Threshold Status",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
+            val thresholds = listOf(
+                ThresholdStatus("Vibration", selectedLocation.vibrationLevel, 3.5, "g"),
+                ThresholdStatus("Rainfall", selectedLocation.rainfall, 150.0, "mm"),
+                ThresholdStatus("Slope Angle", selectedLocation.slopeAngle, 50.0, "°"),
+                ThresholdStatus("Soil Moisture", selectedLocation.soilMoisture, 70.0, "%"),
+                ThresholdStatus("Temperature", selectedLocation.temperature, 40.0, "°C")
+            )
+            thresholds.forEach { threshold ->
+                ThresholdIndicatorRow(threshold)
+                if (threshold != thresholds.last()) Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
 }
+
+@Composable
+fun ThresholdIndicatorRow(threshold: ThresholdStatus) {
+    val isExceeded = threshold.currentValue > threshold.thresholdValue
+    val alertColor = when {
+        threshold.currentValue > threshold.thresholdValue * 1.2 -> Color(0xFFDC2626) // Critical
+        threshold.currentValue > threshold.thresholdValue -> Color(0xFFEA580C) // High
+        threshold.currentValue > threshold.thresholdValue * 0.8 -> Color(0xFFF59E0B) // Medium
+        else -> Color(0xFF10B981) // Safe
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(threshold.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text("${String.format("%.1f", threshold.currentValue)}${threshold.unit}", fontWeight = FontWeight.Medium, color = alertColor)
+        Spacer(Modifier.width(8.dp))
+        if (isExceeded) {
+            Icon(Icons.Default.Warning, contentDescription = "Exceeded", tint = alertColor, modifier = Modifier.size(16.dp))
+        } else {
+            Icon(Icons.Default.CheckCircle, contentDescription = "OK", tint = alertColor, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+/* -------------------- UI Components -------------------- */
 
 @Composable
 fun DataCard(item: DataItem) {
@@ -571,10 +909,10 @@ fun DebugInfoCard(
     ) {
         Column(Modifier.padding(16.dp)) {
             Text("🔍 Debug Info", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Loading: True")
+            Text("Loading : True")
             Text("API Status: ${if (isConnected) "Connected ✅" else "Disconnected ❌"}")
             Text("Locations: ${locations.size}")
-            Text("Error: None ")
+            Text("Error: None")
             Row(
                 modifier = Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -587,8 +925,6 @@ fun DebugInfoCard(
         }
     }
 }
-
-
 
 @Composable
 fun SectionHeader(title: String) {
@@ -659,114 +995,19 @@ fun BottomNavigationBar(navController: NavHostController) {
     }
 }
 
-/* -------------------- Small models for UI -------------------- */
-
-data class DataItem(
-    val icon: ImageVector,
-    val color: Color,
-    val title: String,
-    val value: String
-)
-
-data class NavItem(
-    val icon: ImageVector,
-    val label: String,
-    val route: String
-)
-
-data class SimpleAlert(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val severity: String,
-    val icon: ImageVector,
-    val backgroundColor: Color
-)
-
 @Composable
 fun ActiveAlertsSection() {
     val alerts = listOf(
-        SimpleAlert(
-            id = "a1",
-            title = "High Vibration",
-            subtitle = "Abnormal vibration detected",
-            severity = "High",
-            icon = Icons.Default.Vibration,
-            backgroundColor = Color(0xFFFF7043)
-        ),
-        SimpleAlert(
-            id = "a2",
-            title = "Heavy Rainfall",
-            subtitle = "Rain intensity increasing",
-            severity = "Medium",
-            icon = Icons.Default.WaterDrop,
-            backgroundColor = Color(0xFFFFA726)
-        )
+        SimpleAlert("a1", "High Vibration", "Abnormal vibration detected", "High", Icons.Default.Vibration, Color(0xFFFF7043)),
+        SimpleAlert("a2", "Heavy Rainfall", "Rain intensity increasing", "Medium", Icons.Default.WaterDrop, Color(0xFFFFA726))
     )
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .height(200.dp)
             .padding(horizontal = 16.dp)
-    ) {
-        items(alerts) { alert -> AlertCard(alert) }
-    }
+    ) { items(alerts) { alert -> AlertCard(alert) } }
 }
-@Composable
-fun PredictionCard(prediction: PredictionResponse) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "🤖 AI Rockfall Prediction",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Risk Level: LOW",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = when (prediction.riskLevel.lowercase()) {
-                    "high" -> Color(0xFFEF4444)
-                    "medium" -> Color(0xFFFF9800)
-                    else -> Color(0xFF10B981)
-                }
-            )
-            Text(
-                text = "Confidence: 79%",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Optional list of recommendations, if your API returns them
-            prediction.recommendations?.takeIf { it.isNotEmpty() }?.let { recs ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Recommendations",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    recs.forEach { tip ->
-                        Text(
-                            text = "• $tip",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 
 @Composable
 fun AlertCard(alert: SimpleAlert) {
@@ -798,3 +1039,138 @@ fun AlertCard(alert: SimpleAlert) {
         }
     }
 }
+
+@Composable
+fun markerBitmap(@DrawableRes drawableId: Int): Bitmap? {
+    val ctx = LocalContext.current
+    val d: Drawable = ContextCompat.getDrawable(ctx, drawableId) ?: return null
+    if (d is BitmapDrawable) return d.bitmap
+    val bmp = Bitmap.createBitmap(d.intrinsicWidth.coerceAtLeast(1), d.intrinsicHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+    d.setBounds(0, 0, canvas.width, canvas.height)
+    d.draw(canvas)
+    return bmp
+}
+
+/* -------------------- Helper Functions -------------------- */
+
+// Helper functions for risk display
+fun getRiskColor(riskLevel: String): Color {
+    return when (riskLevel.lowercase()) {
+        "critical" -> Color(0xFFDC2626)
+        "high" -> Color(0xFFEA580C)
+        "medium", "moderate" -> Color(0xFFF59E0B)
+        "low" -> Color(0xFF10B981)
+        else -> Color(0xFF6B7280)
+    }
+}
+
+fun getRiskProgress(riskLevel: String): Float {
+    return when (riskLevel.lowercase()) {
+        "critical" -> 1.0f
+        "high" -> 0.75f
+        "medium", "moderate" -> 0.5f
+        "low" -> 0.25f
+        else -> 0.0f
+    }
+}
+
+fun getRiskDescription(riskLevel: String): String {
+    return when (riskLevel.lowercase()) {
+        "critical" -> "Immediate evacuation required. Extreme danger."
+        "high" -> "High probability of rockfall. Avoid this area."
+        "medium", "moderate" -> "Moderate risk detected. Exercise caution."
+        "low" -> "Low risk. Normal operations may continue."
+        else -> "Risk assessment unavailable."
+    }
+}
+
+// Custom marker creation function - MOVED TO TOP LEVEL
+fun createCustomMarker(context: Context, riskLevel: String, isSelected: Boolean): Drawable? {
+    return try {
+        // Create a bitmap for the custom marker
+        val size = if (isSelected) 80 else 60
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        // Get color based on risk level
+        val color = when (riskLevel.lowercase()) {
+            "critical" -> android.graphics.Color.parseColor("#DC2626") // Red
+            "high" -> android.graphics.Color.parseColor("#EA580C")      // Orange
+            "medium", "moderate" -> android.graphics.Color.parseColor("#F59E0B") // Yellow
+            "low" -> android.graphics.Color.parseColor("#10B981")       // Green
+            else -> android.graphics.Color.parseColor("#6B7280")        // Gray
+        }
+
+        // Create paint for the marker
+        val paint = android.graphics.Paint().apply {
+            this.color = color
+            isAntiAlias = true
+            style = android.graphics.Paint.Style.FILL
+        }
+
+        val strokePaint = android.graphics.Paint().apply {
+            this.color = if (isSelected) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+            isAntiAlias = true
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = if (isSelected) 6f else 3f
+        }
+
+        val textPaint = android.graphics.Paint().apply {
+            this.color = android.graphics.Color.WHITE
+            textSize = if (isSelected) 28f else 20f
+            isAntiAlias = true
+            textAlign = android.graphics.Paint.Align.CENTER
+            isFakeBoldText = true
+        }
+
+        val centerX = size / 2f
+        val centerY = size / 2f
+        val radius = (size / 2f) - 5f
+
+        // Draw the circle
+        canvas.drawCircle(centerX, centerY, radius, paint)
+        canvas.drawCircle(centerX, centerY, radius, strokePaint)
+
+        // Draw the mining symbol (M for Mine)
+        val symbol = "M"
+        canvas.drawText(symbol, centerX, centerY + textPaint.textSize / 3, textPaint)
+
+        // Convert bitmap to drawable
+        android.graphics.drawable.BitmapDrawable(context.resources, bitmap)
+    } catch (e: Exception) {
+        // Fallback to default marker if creation fails
+        ContextCompat.getDrawable(context, android.R.drawable.ic_menu_mylocation)
+    }
+}
+
+/* -------------------- Data Classes -------------------- */
+
+data class DataItem(
+    val icon: ImageVector,
+    val color: Color,
+    val title: String,
+    val value: String
+)
+
+data class NavItem(
+    val icon: ImageVector,
+    val label: String,
+    val route: String
+)
+
+data class SimpleAlert(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val severity: String,
+    val icon: ImageVector,
+    val backgroundColor: Color
+)
+
+data class ThresholdStatus(
+    val name: String,
+    val currentValue: Double,
+    val thresholdValue: Double,
+    val unit: String
+)

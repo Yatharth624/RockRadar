@@ -15,6 +15,8 @@ interface RockfallApiService {
         @Path("loc_id") locationId: String
     ): ApiLocationResponse
 
+
+
     @POST("predict")
     suspend fun predict(
         @Body request: PredictionRequest

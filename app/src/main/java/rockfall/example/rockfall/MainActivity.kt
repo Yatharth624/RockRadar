@@ -1,7 +1,6 @@
 package rockfall.example.rockfall
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -19,7 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -149,7 +147,7 @@ class MainActivity : ComponentActivity() {
 
     private fun isNetworkAvailable(): Boolean {
         return try {
-            val connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val connectivityManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
             val network = connectivityManager.activeNetwork ?: return false
             val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
 
@@ -173,7 +171,7 @@ class MainActivity : ComponentActivity() {
     private fun handleCrash(exception: Throwable) {
         try {
             Log.e("CrashHandler", "App crashed", exception)
-            val prefs = getSharedPreferences("crash_logs", Context.MODE_PRIVATE)
+            val prefs = getSharedPreferences("crash_logs", MODE_PRIVATE)
             prefs.edit()
                 .putString("last_crash", exception.toString())
                 .putLong("crash_time", System.currentTimeMillis())
